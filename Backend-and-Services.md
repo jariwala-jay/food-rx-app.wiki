@@ -1,12 +1,12 @@
-The Food Rx application relies on several external services and a serverless backend component to deliver its features.
+The MyFoodRx application relies on several external services and a serverless backend component to deliver its features.
 
-### Spoonacular API
+## Spoonacular API
 
 * **Purpose**: Used as the primary source for recipe data, ingredient information, and nutritional analysis.
 * **Integration**: The `SpoonacularRecipeRepository` and `SpoonacularIngredientRepository` handle all API calls.
-* **Key Endpoint**: The app heavily uses the `complexSearch` endpoint to find recipes based on a complex set of filters, including diet, intolerances, and available pantry ingredients. The results are sorted by `min-missing-ingredients` to prioritize recipes the user can make.
+* **Key Endpoint**: The app heavily uses the `complexSearch` endpoint to find recipes based on a complex set of filters, including diet, intolerances, and available pantry ingredients. Results are sorted by `min-missing-ingredients` to prioritize recipes the user can make.
 
-### MongoDB
+## MongoDB
 
 * **Purpose**: Serves as the primary database for storing user data, saved recipes, educational content, pantry items, and health tracking information.
 * **Service**: The `MongoDBService` is a singleton that manages the database connection and provides access to various collections.
@@ -19,16 +19,34 @@ The Food Rx application relies on several external services and a serverless bac
     * `user_trackers`: The current state of a user's daily and weekly trackers.
     * `tracker_progress`: An archive of historical tracker data, populated by the backend function.
     * `tips`: Stores the daily tips shown on the home page.
+    * `rag_response_cache`: MongoDB-backed response cache for the RAG chatbot (keyed by query, plan, intent, and condition).
+    * `conversation_state`: Stores guided conversation state for multi-turn chatbot flows.
 
-### Google Cloud Function: `tracker-reset`
+## FastAPI Backend
 
-* **Location**: `gcloud/functions/tracker-reset/index.js`
-* **Purpose**: This is a crucial serverless function designed to be triggered by a Cloud Scheduler (cron job). It performs two main tasks:
-    1.  **Reset Trackers**: At the end of each day (for daily goals) and week (for weekly goals), it resets the `currentValue` of `user_trackers` back to zero for all users.
-    2.  **Archive Progress**: Before resetting, it takes a snapshot of the completed day's/week's progress and saves it to the `tracker_progress` collection for historical analysis.
-* **Trigger**: Intended to be triggered by two separate Pub/Sub topics: `daily-tracker-reset-topic` and `weekly-tracker-reset-topic`.
+* **Purpose**: Serves as the primary backend API between the Flutter app and MongoDB. Also hosts the RAG chatbot pipeline.
+* **Key Routers**: `auth`, `chatbot`, `pantry`, `recipes`, `education`, `trackers`, `notifications`, `tips`.
+* **RAG Service**: `rag_service.py` handles query classification, ChromaDB retrieval, Gemini embedding and generation, conversation state, and response caching.
+* **Docs**: Available at `http://localhost:8000/docs` when running locally.
 
-### Dialogflow
+## Google Gemini
 
-* **Purpose**: Powers the intelligent chatbot feature.
-* **Integration**: The `DialogflowService` (`lib/features/chatbot/services/dialogflow_service.dart`) handles the communication. It sends user messages to the Dialogflow agent and processes the intent-based responses. Authentication is handled via a service account JSON key.
+* **Purpose**: Powers the RAG chatbot — embeddings and text generation.
+* **Embedding Model**: `models/gemini-embedding-001` — embeds knowledge chunks and user queries for cosine similarity retrieval.
+* **Generation Models**: `gemini-2.5-flash` with fallbacks to `gemini-2.0-flash` and `gemini-2.0-flash-lite`.
+* **Caching**: Embeddings are stored persistently in ChromaDB — Gemini embedding API is only called once on first startup.
+
+## ChromaDB
+
+* **Purpose**: Persistent vector store for the RAG chatbot knowledge base.
+* **Storage**: `backend/app/knowledge/chroma_db/` (gitignored, regenerated on first startup).
+* **Collection**: `myfoodrx_chunks` — 177 chunks from 61 documents across 8 health categories.
+* **Benefit**: Eliminates cold-start re-embedding on every server restart, saving Gemini API quota.
+
+## Google Cloud Functions
+
+* **tracker-reset** (`gcloud/functions/tracker-reset/index.js`): Triggered by Cloud Scheduler. Resets `currentValue` of `user_trackers` to zero daily/weekly and archives progress to `tracker_progress`.
+* **notification-scheduler**: Schedules push notifications for users.
+* **notification-delivery**: Delivers push notifications via Firebase.
+* **admin-notification**: Triggers admin-level notifications.
+* **Triggers**: Pub/Sub topics — `daily-tracker-reset-topic` and `weekly-tracker-reset-topic`.
