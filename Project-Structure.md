@@ -5,8 +5,7 @@ The project follows a feature-first architecture, organizing code by feature to 
         * `auth/`: Biometric sign-in helpers.
         * `constants/`: App-wide constants (pantry categories, tour constants).
         * `models/`: Core data models (`UserModel`, `PantryItem`, `Ingredient`).
-        * `services/`: Singleton services — API client, diet constraints, personalization, recipe scaling, nutrition content loader, pantry     
-           deduction, notifications, and more.
+        * `services/`: Singleton services — API client, diet constraints, personalization, recipe scaling, nutrition content loader, pantry deduction, notifications, and more.
         * `utils/`: Utility helpers — colors, typography, logging, email validation.
         * `widgets/`: Shared UI widgets — form fields, cached images, zoomable assets.
     * `features/`: Individual app features, each with `controller`, `views`, `models`, `repositories`.
