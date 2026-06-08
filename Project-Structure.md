@@ -10,7 +10,7 @@ The project follows a feature-first architecture, organizing code by feature to 
         * `widgets/`: Shared UI widgets — form fields, cached images, zoomable assets.
     * `features/`: Individual app features, each with `controller`, `views`, `models`, `repositories`.
         * `auth/`: User authentication and multi-step signup.
-        * `chatbot/`: RAG-powered nutrition chatbot UI — chat bubbles, suggestion chips, glossary highlighting.
+        * `chatbot/`: RAG-powered nutrition chatbot UI — chat bubbles, suggestion chips, glossary highlighting (`rag_chatbot_service.dart` → FastAPI backend).
         * `education/`: Articles and educational content with bookmarking.
         * `home/`: Main landing page and daily tips.
         * `navigation/`: App shell with custom bottom navigation bar.
@@ -23,9 +23,13 @@ The project follows a feature-first architecture, organizing code by feature to 
     * `main.dart`: App entry point — initializes providers and routing.
 * `backend/`: FastAPI backend serving the RAG chatbot and app APIs.
     * `app/services/rag_service.py`: Full RAG pipeline — query classification, ChromaDB retrieval, Gemini generation.
-    * `app/routers/chatbot.py`: POST /chatbot/chat endpoint and conversation flows.
+    * `app/routers/chatbot.py`: POST `/chatbot/chat` endpoint and conversation flows.
     * `app/knowledge/food_knowledge.py`: 61-document, 8-category nutrition knowledge base.
-    * `evaluation/run_ragas.py`: RAGAS evaluation script — 40 questions, 8 categories.
+    * `app/knowledge/chroma_db/`: Persistent ChromaDB vector store (177 chunk embeddings; gitignored, regenerated on first startup).
+    * `evaluation/run_rag_eval.py`: LLM-as-judge RAG evaluation script — 40 questions, 8 categories (Groq scorer; same ChromaDB retrieval as production).
+    * `evaluation/test_questions.json`: Held-out evaluation question set.
+    * `evaluation/reports/`: Evaluation output JSON reports (gitignored).
+    * `clear_rag_cache.py`: Clears ChromaDB vector store and MongoDB response cache.
     * `tests/`: Python unit tests (149 tests).
     * `Dockerfile`: Container definition for the backend.
     * `requirements.txt`: Python dependencies.
@@ -37,5 +41,6 @@ The project follows a feature-first architecture, organizing code by feature to 
     * `notification-delivery/`: Push notification handler.
     * `admin-notification/`: Admin notification trigger.
 * `docker-compose.yml`: Runs the backend with a persistent ChromaDB volume.
+* `.env.example`: Environment variable template (copy to `.env` at repo root).
 * `docs/XCODE_CLOUD.md`: Xcode Cloud CI setup guide.
 * `android/`, `ios/`, `linux/`, `macos/`, `windows/`, `web/`: Platform-specific configuration files.
