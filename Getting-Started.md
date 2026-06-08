@@ -6,7 +6,11 @@ This guide will walk you through setting up the MyFoodRx project on your local m
 * Flutter SDK installed (version >=3.35.3 <4.0.0).
 * An IDE like VS Code or Android Studio with the Flutter plugin.
 * Python 3.10+ and pip3 (for the backend).
-* Access to a MongoDB instance, Spoonacular API key, and a Google Gemini API key.
+* Access to:
+    * A MongoDB instance (Atlas or local)
+    * A Spoonacular API key (`RAPID_API_KEY`)
+    * A Google Gemini API key (`GEMINI_API_KEY`) — required for the RAG chatbot
+    * A Groq API key (`GROQ_API_KEY`) — optional; only needed to run RAG evaluation
 
 ## 1. Clone the Repository
 
@@ -34,7 +38,9 @@ The application uses environment variables to manage sensitive keys and configur
 
 ```env
 # Backend API
-API_BASE_URL=http://127.0.0.1:8000
+API_BASE_URL=http://127.0.0.1:8000        # local dev
+# API_BASE_URL=http://10.0.2.2:8000       # Android emulator
+# API_BASE_URL=http://localhost:8000       # iOS simulator
 
 # MongoDB
 MONGODB_URL="mongodb+srv://<user>:<password>@<cluster>.mongodb.net/?retryWrites=true&w=majority"
@@ -42,7 +48,7 @@ SECRET_KEY=<your-secret-key-at-least-32-characters>
 
 # API Keys
 GEMINI_API_KEY="your-gemini-api-key"
-GROQ_API_KEY="your-groq-api-key"       # required for RAGAS evaluation
+GROQ_API_KEY="your-groq-api-key"       # optional — LLM-as-judge RAG evaluation only
 RAPID_API_KEY="your-spoonacular-rapidapi-key"
 
 # Email service
@@ -83,5 +89,8 @@ flutter run
 To run the backend in a container with persistent ChromaDB storage:
 
 ```bash
-docker-compose up --build
+docker-compose up --build    # first run — builds image and embeds chunks
+docker-compose up            # subsequent runs — loads from ChromaDB volume
+docker-compose down          # stop
+docker-compose down -v       # stop and delete ChromaDB volume (forces re-embed)
 ```
